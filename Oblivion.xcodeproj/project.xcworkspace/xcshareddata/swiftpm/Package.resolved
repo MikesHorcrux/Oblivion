@@ -1,0 +1,15 @@
+{
+  "originHash" : "137668f0ae142e2dd16d63b619853d80d82584af6ddd70e08585e20f323b7ebe",
+  "pins" : [
+    {
+      "identity" : "anotherfuckingnetworkingsdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/MikesHorcrux/AnotherFuckingNetworkingSDK",
+      "state" : {
+        "revision" : "a4cf79199a6ae1ae6ba37cb98cb3f1c700ca1c1b",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}
