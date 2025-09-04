@@ -29,7 +29,7 @@ struct TabBarNavigationView: View {
             ChatView()
                 .tabItem {
                     Image(systemName: "message.fill")
-                    Text("Chat")
+                    Text("Obi")
                 }
                 .tag(2)
             

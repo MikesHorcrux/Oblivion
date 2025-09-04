@@ -43,7 +43,7 @@ struct DetailContentView: View {
                 DashboardView()
             case .competitors:
                 CompetitorAnalysisView()
-            case .chat:
+            case .obi:
                 ChatView()
             case .reports:
                 ReportsView()
@@ -81,7 +81,7 @@ struct WelcomeDetailView: View {
 enum NavigationSection: String, CaseIterable {
     case dashboard = "dashboard"
     case competitors = "competitors"
-    case chat = "chat"
+    case obi = "obi"
     case reports = "reports"
     case settings = "settings"
     
@@ -89,7 +89,7 @@ enum NavigationSection: String, CaseIterable {
         switch self {
         case .dashboard: return "Dashboard"
         case .competitors: return "Competitors"
-        case .chat: return "Chat"
+        case .obi: return "Obi"
         case .reports: return "Reports"
         case .settings: return "Settings"
         }
@@ -99,7 +99,7 @@ enum NavigationSection: String, CaseIterable {
         switch self {
         case .dashboard: return "chart.bar.fill"
         case .competitors: return "magnifyingglass"
-        case .chat: return "message.fill"
+        case .obi: return "message.fill"
         case .reports: return "doc.text.fill"
         case .settings: return "gearshape.fill"
         }

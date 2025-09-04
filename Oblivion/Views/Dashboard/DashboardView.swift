@@ -202,60 +202,59 @@ struct QuickActionsView: View {
                 GridItem(.flexible()),
                 GridItem(.flexible())
             ], spacing: 12) {
-                QuickActionButton(
-                    title: "Analyze Competitor",
-                    icon: "magnifyingglass",
-                    color: .blue
-                ) {
-                    // Navigate to competitor analysis
+                NavigationLink(destination: CompetitorAnalysisView()) {
+                    QuickActionContent(
+                        title: "Analyze Competitor",
+                        icon: "magnifyingglass",
+                        color: .blue
+                    )
                 }
+                .buttonStyle(.plain)
                 
-                QuickActionButton(
-                    title: "Chat with Obi",
-                    icon: "message.fill",
-                    color: .green
-                ) {
-                    // Navigate to chat
+                NavigationLink(destination: ChatView()) {
+                    QuickActionContent(
+                        title: "Chat with Obi",
+                        icon: "message.fill",
+                        color: .green
+                    )
                 }
+                .buttonStyle(.plain)
                 
-                QuickActionButton(
-                    title: "Generate Report",
-                    icon: "doc.text.fill",
-                    color: .orange
-                ) {
-                    // Navigate to reports
+                NavigationLink(destination: ReportsView()) {
+                    QuickActionContent(
+                        title: "Generate Report",
+                        icon: "doc.text.fill",
+                        color: .orange
+                    )
                 }
+                .buttonStyle(.plain)
             }
         }
         .padding()
     }
 }
 
-struct QuickActionButton: View {
+struct QuickActionContent: View {
     let title: String
     let icon: String
     let color: Color
-    let action: () -> Void
     
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.title2)
-                    .foregroundColor(color)
-                
-                Text(title)
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .multilineTextAlignment(.center)
-                    .foregroundColor(.primary)
-            }
-            .frame(height: 80)
-            .frame(maxWidth: .infinity)
-            .background(Color(.systemGray6))
-            .cornerRadius(12)
+        VStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.title2)
+                .foregroundColor(color)
+            
+            Text(title)
+                .font(.caption)
+                .fontWeight(.medium)
+                .multilineTextAlignment(.center)
+                .foregroundColor(.primary)
         }
-        .buttonStyle(.plain)
+        .frame(height: 80)
+        .frame(maxWidth: .infinity)
+        .background(Color(.systemGray6))
+        .cornerRadius(12)
     }
 }
 

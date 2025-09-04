@@ -149,6 +149,7 @@ struct CompetitorResultsView: View {
 struct CompetitorRowView: View {
     let competitor: Suggestion
     @State private var competitorManager = CompetitorManager.shared
+    @State private var showingReport = false
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -182,26 +183,39 @@ struct CompetitorRowView: View {
                 .lineLimit(2)
             
             HStack {
-                Button(action: {
-                    if competitorManager.isTracking(competitor.domain) {
-                        // Navigate to report
-                    } else {
-                        // Add to tracking
+                if competitorManager.isTracking(competitor.domain) {
+                    if let trackedCompetitor = competitorManager.trackedCompetitors.first(where: { $0.domain == competitor.domain }) {
+                        NavigationLink(destination: CompetitorReportView(competitor: trackedCompetitor)) {
+                            HStack {
+                                Image(systemName: "doc.text.fill")
+                                Text("View Report")
+                            }
+                            .font(.caption)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Color.blue)
+                            .foregroundColor(.white)
+                            .cornerRadius(16)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } else {
+                    Button(action: {
                         competitorManager.addCompetitor(competitor)
+                    }) {
+                        HStack {
+                            Image(systemName: "plus.circle.fill")
+                            Text("Track Competitor")
+                        }
+                        .font(.caption)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.green)
+                        .foregroundColor(.white)
+                        .cornerRadius(16)
                     }
-                }) {
-                    HStack {
-                        Image(systemName: competitorManager.isTracking(competitor.domain) ? "doc.text.fill" : "plus.circle.fill")
-                        Text(competitorManager.isTracking(competitor.domain) ? "View Report" : "Track Competitor")
-                    }
-                    .font(.caption)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(competitorManager.isTracking(competitor.domain) ? Color.blue : Color.green)
-                    .foregroundColor(.white)
-                    .cornerRadius(16)
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
                 
                 Spacer()
             }

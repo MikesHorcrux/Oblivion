@@ -33,7 +33,7 @@ struct ChatView: View {
                 onSend: sendMessage
             )
         }
-        .navigationTitle("Chat with Obi")
+        .navigationTitle("Obi")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
