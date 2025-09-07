@@ -57,7 +57,26 @@ struct CompetitorReportView: View {
     }
     
     private func loadExistingReport() {
-        report = competitorManager.getReport(for: competitor.domain)
+        if let competitorReport = competitorManager.getReport(for: competitor.domain) {
+            // Convert SwiftData model back to API model for display
+            report = DeepDiveReport(
+                domain: competitorReport.domain,
+                executiveBrief: competitorReport.executiveBrief,
+                scorecard: competitorReport.scorecardItems.map { ScoreItem(name: $0.name, score: $0.score, rationale: $0.rationale) },
+                sections: competitorReport.reportSections.map { 
+                    ReportSection(
+                        id: $0.id,
+                        title: $0.title,
+                        summary: $0.summary,
+                        bullets: $0.bullets,
+                        sources: $0.sources,
+                        quote: $0.quote,
+                        confidence: $0.confidence,
+                        freshnessDays: $0.freshnessDays
+                    )
+                }
+            )
+        }
     }
     
     private func generateReport() {
@@ -78,7 +97,7 @@ struct CompetitorReportView: View {
                 
                 await MainActor.run {
                     report = newReport
-                    competitorManager.saveReport(newReport, for: competitor.domain)
+                    competitorManager.saveReport(newReport, for: competitor)
                     isLoading = false
                 }
             } catch {

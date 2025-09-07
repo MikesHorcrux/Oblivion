@@ -129,12 +129,12 @@ struct ChatHistoryView: View {
                 }
                 .padding()
             }
-            .onChange(of: messages.count) { _ in
+            .onChange(of: messages.count) {
                 withAnimation {
                     proxy.scrollTo(messages.count - 1, anchor: .bottom)
                 }
             }
-            .onChange(of: isLoading) { _ in
+            .onChange(of: isLoading) {
                 if isLoading {
                     withAnimation {
                         proxy.scrollTo("loading", anchor: .bottom)
@@ -147,23 +147,87 @@ struct ChatHistoryView: View {
 
 struct ChatBubbleView: View {
     let message: ChatMessage
+    @State private var animateIn = false
     
     var body: some View {
-        HStack {
+        HStack(alignment: .top, spacing: 12) {
             if message.role == .user {
-                Spacer()
-                Text(message.content)
-                    .padding()
-                    .background(Color.blue)
-                    .foregroundColor(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                Spacer(minLength: 60)
+                
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(message.content)
+                        .font(.oblivionBody)
+                        .foregroundColor(.white)
+                        .padding(.horizontal, Spacing.lg)
+                        .padding(.vertical, Spacing.md)
+                        .background(
+                            RoundedRectangle(cornerRadius: CornerRadius.lg)
+                                .fill(Color.primaryGradient)
+                        )
+                        .clipShape(
+                            .rect(
+                                topLeadingRadius: CornerRadius.lg,
+                                bottomLeadingRadius: CornerRadius.lg,
+                                bottomTrailingRadius: CornerRadius.sm,
+                                topTrailingRadius: CornerRadius.lg
+                            )
+                        )
+                    
+                    Text("You")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .padding(.trailing, 4)
+                }
             } else {
-                Text(message.content)
-                    .padding()
-                    .background(Color.gray.opacity(0.2))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                Spacer()
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        ZStack {
+                            Circle()
+                                .fill(Color.oblivionSecondary.opacity(0.2))
+                                .frame(width: 32, height: 32)
+                            
+                            Image(systemName: "brain.head.profile")
+                                .font(.caption)
+                                .foregroundColor(.oblivionSecondary)
+                        }
+                        
+                        Text("Obi")
+                            .font(.oblivionCaption)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.oblivionSecondary)
+                    }
+                    
+                    Text(message.content)
+                        .font(.oblivionBody)
+                        .foregroundColor(.primary)
+                        .padding(.horizontal, Spacing.lg)
+                        .padding(.vertical, Spacing.md)
+                        .background(
+                            RoundedRectangle(cornerRadius: CornerRadius.lg)
+                                .fill(.ultraThinMaterial)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: CornerRadius.lg)
+                                        .stroke(Color.oblivionPrimary.opacity(0.2), lineWidth: 1)
+                                )
+                        )
+                        .clipShape(
+                            .rect(
+                                topLeadingRadius: CornerRadius.sm,
+                                bottomLeadingRadius: CornerRadius.lg,
+                                bottomTrailingRadius: CornerRadius.lg,
+                                topTrailingRadius: CornerRadius.lg
+                            )
+                        )
+                }
+                
+                Spacer(minLength: 60)
             }
+        }
+        .opacity(animateIn ? 1.0 : 0.0)
+        .offset(y: animateIn ? 0 : 20)
+        .animation(.spring(response: 0.6, dampingFraction: 0.8), value: animateIn)
+        .onAppear {
+            animateIn = true
         }
     }
 }
@@ -172,32 +236,82 @@ struct ChatInputView: View {
     @Binding var inputText: String
     let isLoading: Bool
     let onSend: () -> Void
+    @FocusState private var isTextFieldFocused: Bool
     
     var body: some View {
         VStack(spacing: 0) {
-            Divider()
+            // Subtle divider
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .frame(height: 1)
             
-            HStack(alignment: .bottom, spacing: 12) {
-                TextField("Ask Obi anything...", text: $inputText, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
-                    .lineLimit(1...4)
-                    .disabled(isLoading)
-                    .onSubmit {
-                        if !isLoading {
-                            onSend()
+            HStack(alignment: .bottom, spacing: Spacing.md) {
+                // Enhanced text input
+                HStack {
+                    TextField("Ask Obi anything...", text: $inputText, axis: .vertical)
+                        .font(.oblivionBody)
+                        .lineLimit(1...4)
+                        .disabled(isLoading)
+                        .focused($isTextFieldFocused)
+                        .onSubmit {
+                            if canSend {
+                                onSend()
+                            }
                         }
+                    
+                    if isLoading {
+                        HStack(spacing: 4) {
+                            ForEach(0..<3) { index in
+                                Circle()
+                                    .fill(Color.oblivionPrimary)
+                                    .frame(width: 6, height: 6)
+                                    .opacity(0.3)
+                                    .animation(
+                                        .easeInOut(duration: 0.6)
+                                            .repeatForever()
+                                            .delay(Double(index) * 0.2),
+                                        value: isLoading
+                                    )
+                            }
+                        }
+                        .padding(.trailing, 4)
                     }
+                }
+                .padding(.horizontal, Spacing.lg)
+                .padding(.vertical, Spacing.md)
+                .background(
+                    RoundedRectangle(cornerRadius: CornerRadius.xl)
+                        .fill(.ultraThinMaterial)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: CornerRadius.xl)
+                                .stroke(isTextFieldFocused ? Color.oblivionPrimary.opacity(0.5) : Color.gray.opacity(0.3), lineWidth: 1)
+                        )
+                )
+                .animation(.easeInOut(duration: 0.2), value: isTextFieldFocused)
                 
+                // Enhanced send button
                 Button(action: onSend) {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.title2)
-                        .foregroundColor(canSend ? .blue : .gray)
+                    ZStack {
+                        Circle()
+                            .fill(canSend ? AnyShapeStyle(Color.primaryGradient) : AnyShapeStyle(Color.gray.opacity(0.3)))
+                            .frame(width: 44, height: 44)
+                        
+                        Image(systemName: "arrow.up")
+                            .font(.title3)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.white)
+                            .scaleEffect(canSend ? 1.0 : 0.8)
+                    }
                 }
                 .disabled(!canSend)
+                .scaleEffect(canSend ? 1.0 : 0.9)
+                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: canSend)
+                .oblivionCardShadow()
             }
-            .padding()
+            .padding(.horizontal, Spacing.lg)
+            .padding(.vertical, Spacing.md)
         }
-        .background(Color(.systemBackground))
+        .background(.ultraThinMaterial)
     }
     
     private var canSend: Bool {

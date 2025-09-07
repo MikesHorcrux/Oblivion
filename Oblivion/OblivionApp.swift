@@ -13,6 +13,11 @@ struct OblivionApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
             Item.self,
+            UserCompany.self,
+            TrackedCompetitor.self,
+            CompetitorReport.self,
+            StoredScoreItem.self,
+            ReportSectionData.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 

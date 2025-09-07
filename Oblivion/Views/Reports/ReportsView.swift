@@ -62,7 +62,7 @@ struct CompetitorReportsSection: View {
                     NavigationLink(destination: CompetitorReportView(competitor: competitor)) {
                         CompetitorReportCard(
                             competitor: competitor,
-                            hasReport: competitorManager.getReport(for: competitor.domain) != nil
+                            hasReport: !competitor.reports.isEmpty
                         )
                     }
                     .buttonStyle(.plain)
@@ -208,12 +208,15 @@ struct EmptyReportsView: View {
             }
             
             NavigationLink(destination: CompetitorAnalysisView()) {
-                Text("Discover Competitors")
-                    .font(.headline)
-                    .foregroundColor(.white)
-                    .padding()
-                    .background(Color.blue)
-                    .cornerRadius(8)
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                    Text("Discover Competitors")
+                }
+                .font(.headline)
+                .foregroundColor(.white)
+                .padding()
+                .background(Color.blue)
+                .cornerRadius(8)
             }
         }
         .padding()

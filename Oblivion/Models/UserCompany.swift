@@ -6,15 +6,18 @@
 //
 
 import Foundation
+import SwiftData
 import Observation
 
-public struct UserCompany: Codable, Equatable {
-    public let name: String
-    public let website: String?
-    public let industry: String
-    public let region: String
-    public let size: CompanySize
-    public let description: String?
+@Model
+public final class UserCompany {
+    public var name: String
+    public var website: String?
+    public var industry: String
+    public var region: String
+    public var size: CompanySize
+    public var companyDescription: String?
+    public var dateCreated: Date
     
     public enum CompanySize: String, CaseIterable, Codable {
         case startup = "1-10"
@@ -40,7 +43,8 @@ public struct UserCompany: Codable, Equatable {
         self.industry = industry
         self.region = region
         self.size = size
-        self.description = description
+        self.companyDescription = description
+        self.dateCreated = Date()
     }
 }
 
@@ -48,41 +52,64 @@ public struct UserCompany: Codable, Equatable {
 @MainActor
 public final class UserManager {
     public var company: UserCompany?
-    public var isOnboarded: Bool = false
-    
-    private let userDefaults = UserDefaults.standard
-    private let companyKey = "user_company"
-    private let onboardedKey = "is_onboarded"
+    public var modelContext: ModelContext?
     
     public static let shared = UserManager()
     
-    private init() {
+    private init() {}
+    
+    public func setModelContext(_ context: ModelContext) {
+        self.modelContext = context
         loadUserData()
     }
     
     public func saveCompany(_ company: UserCompany) {
-        self.company = company
-        self.isOnboarded = true
+        guard let context = modelContext else { return }
         
-        if let data = try? JSONEncoder().encode(company) {
-            userDefaults.set(data, forKey: companyKey)
+        // Remove existing company if any
+        if let existingCompany = self.company {
+            context.delete(existingCompany)
         }
-        userDefaults.set(true, forKey: onboardedKey)
+        
+        // Insert new company
+        context.insert(company)
+        self.company = company
+        
+        do {
+            try context.save()
+        } catch {
+            print("Failed to save company: \(error)")
+        }
     }
     
     public func clearUserData() {
-        self.company = nil
-        self.isOnboarded = false
-        userDefaults.removeObject(forKey: companyKey)
-        userDefaults.removeObject(forKey: onboardedKey)
+        guard let context = modelContext else { return }
+        
+        if let company = self.company {
+            context.delete(company)
+            self.company = nil
+            
+            do {
+                try context.save()
+            } catch {
+                print("Failed to clear user data: \(error)")
+            }
+        }
+    }
+    
+    public var isOnboarded: Bool {
+        return company != nil
     }
     
     private func loadUserData() {
-        isOnboarded = userDefaults.bool(forKey: onboardedKey)
+        guard let context = modelContext else { return }
         
-        if let data = userDefaults.data(forKey: companyKey),
-           let company = try? JSONDecoder().decode(UserCompany.self, from: data) {
-            self.company = company
+        let descriptor = FetchDescriptor<UserCompany>()
+        do {
+            let companies = try context.fetch(descriptor)
+            self.company = companies.first
+        } catch {
+            print("Failed to load user data: \(error)")
         }
     }
 }

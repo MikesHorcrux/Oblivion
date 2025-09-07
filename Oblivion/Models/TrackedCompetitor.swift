@@ -6,17 +6,21 @@
 //
 
 import Foundation
+import SwiftData
 import Observation
 
-public struct TrackedCompetitor: Codable, Identifiable, Equatable {
-    public let id = UUID()
-    public let name: String
-    public let domain: String
-    public let reason: String
-    public let confidence: Double
-    public let facts: [String]
-    public let analysis: String?
-    public let dateAdded: Date
+@Model
+public final class TrackedCompetitor {
+    public var name: String
+    public var domain: String
+    public var reason: String
+    public var confidence: Double
+    public var facts: [String]
+    public var analysis: String?
+    public var dateAdded: Date
+    
+    // Relationship to reports
+    @Relationship(deleteRule: .cascade) public var reports: [CompetitorReport] = []
     
     public init(from suggestion: Suggestion) {
         self.name = suggestion.name
@@ -33,72 +37,84 @@ public struct TrackedCompetitor: Codable, Identifiable, Equatable {
 @MainActor
 public final class CompetitorManager {
     public var trackedCompetitors: [TrackedCompetitor] = []
-    public var competitorReports: [String: DeepDiveReport] = [:]
-    
-    private let userDefaults = UserDefaults.standard
-    private let competitorsKey = "tracked_competitors"
-    private let reportsKey = "competitor_reports"
+    public var modelContext: ModelContext?
     
     public static let shared = CompetitorManager()
     
-    private init() {
+    private init() {}
+    
+    public func setModelContext(_ context: ModelContext) {
+        self.modelContext = context
         loadTrackedCompetitors()
-        loadReports()
     }
     
     public func addCompetitor(_ suggestion: Suggestion) {
-        let trackedCompetitor = TrackedCompetitor(from: suggestion)
+        guard let context = modelContext else { return }
         
         // Check if already tracking
-        if !trackedCompetitors.contains(where: { $0.domain == suggestion.domain }) {
-            trackedCompetitors.append(trackedCompetitor)
-            saveTrackedCompetitors()
+        if !isTracking(suggestion.domain) {
+            let trackedCompetitor = TrackedCompetitor(from: suggestion)
+            context.insert(trackedCompetitor)
+            
+            do {
+                try context.save()
+                loadTrackedCompetitors() // Refresh list
+            } catch {
+                print("Failed to save competitor: \(error)")
+            }
         }
     }
     
     public func removeCompetitor(_ competitor: TrackedCompetitor) {
-        trackedCompetitors.removeAll { $0.id == competitor.id }
-        competitorReports.removeValue(forKey: competitor.domain)
-        saveTrackedCompetitors()
-        saveReports()
+        guard let context = modelContext else { return }
+        
+        context.delete(competitor)
+        
+        do {
+            try context.save()
+            loadTrackedCompetitors() // Refresh list
+        } catch {
+            print("Failed to remove competitor: \(error)")
+        }
     }
     
     public func isTracking(_ domain: String) -> Bool {
-        trackedCompetitors.contains { $0.domain == domain }
+        return trackedCompetitors.contains { $0.domain == domain }
     }
     
-    public func saveReport(_ report: DeepDiveReport, for domain: String) {
-        competitorReports[domain] = report
-        saveReports()
+    public func saveReport(_ report: DeepDiveReport, for competitor: TrackedCompetitor) {
+        guard let context = modelContext else { return }
+        
+        // Remove existing report if any
+        if let existingReport = competitor.reports.first {
+            context.delete(existingReport)
+        }
+        
+        // Create new report
+        let competitorReport = CompetitorReport(from: report)
+        competitorReport.competitor = competitor
+        competitor.reports.append(competitorReport)
+        context.insert(competitorReport)
+        
+        do {
+            try context.save()
+        } catch {
+            print("Failed to save report: \(error)")
+        }
     }
     
-    public func getReport(for domain: String) -> DeepDiveReport? {
-        return competitorReports[domain]
+    public func getReport(for domain: String) -> CompetitorReport? {
+        return trackedCompetitors.first { $0.domain == domain }?.reports.first
     }
     
     private func loadTrackedCompetitors() {
-        if let data = userDefaults.data(forKey: competitorsKey),
-           let competitors = try? JSONDecoder().decode([TrackedCompetitor].self, from: data) {
-            self.trackedCompetitors = competitors
-        }
-    }
-    
-    private func saveTrackedCompetitors() {
-        if let data = try? JSONEncoder().encode(trackedCompetitors) {
-            userDefaults.set(data, forKey: competitorsKey)
-        }
-    }
-    
-    private func loadReports() {
-        if let data = userDefaults.data(forKey: reportsKey),
-           let reports = try? JSONDecoder().decode([String: DeepDiveReport].self, from: data) {
-            self.competitorReports = reports
-        }
-    }
-    
-    private func saveReports() {
-        if let data = try? JSONEncoder().encode(competitorReports) {
-            userDefaults.set(data, forKey: reportsKey)
+        guard let context = modelContext else { return }
+        
+        let descriptor = FetchDescriptor<TrackedCompetitor>(sortBy: [SortDescriptor(\.dateAdded, order: .reverse)])
+        do {
+            self.trackedCompetitors = try context.fetch(descriptor)
+        } catch {
+            print("Failed to load tracked competitors: \(error)")
         }
     }
 }

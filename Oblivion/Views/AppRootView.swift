@@ -8,7 +8,9 @@
 import SwiftUI
 
 struct AppRootView: View {
+    @Environment(\.modelContext) private var modelContext
     @State private var userManager = UserManager.shared
+    @State private var competitorManager = CompetitorManager.shared
     
     var body: some View {
         Group {
@@ -19,6 +21,10 @@ struct AppRootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.5), value: userManager.isOnboarded)
+        .onAppear {
+            userManager.setModelContext(modelContext)
+            competitorManager.setModelContext(modelContext)
+        }
     }
 }
 

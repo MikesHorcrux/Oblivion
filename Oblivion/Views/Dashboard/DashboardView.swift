@@ -96,28 +96,49 @@ struct DashboardCard: View {
     let value: String
     let icon: String
     let color: Color
+    @State private var animateValue = false
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Image(systemName: icon)
-                    .foregroundColor(color)
-                    .font(.title2)
+                ZStack {
+                    Circle()
+                        .fill(color.opacity(0.2))
+                        .frame(width: 40, height: 40)
+                    
+                    Image(systemName: icon)
+                        .foregroundColor(color)
+                        .font(.title3)
+                        .fontWeight(.semibold)
+                }
+                
                 Spacer()
+                
+                PulsingDot(color: color)
             }
             
-            Text(title)
-                .font(.caption)
-                .foregroundColor(.secondary)
-            
-            Text(value)
-                .font(.headline)
-                .fontWeight(.semibold)
-                .lineLimit(2)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.oblivionCaption)
+                    .foregroundColor(.secondary)
+                    .textCase(.uppercase)
+                    .tracking(0.5)
+                
+                Text(value)
+                    .font(.oblivionTitle2)
+                    .fontWeight(.bold)
+                    .lineLimit(2)
+                    .scaleEffect(animateValue ? 1.05 : 1.0)
+                    .animation(.spring(response: 0.3, dampingFraction: 0.7), value: animateValue)
+            }
         }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .padding(Spacing.lg)
+        .glassCard()
+        .onAppear {
+            withAnimation(.easeIn(duration: 0.3)) {
+                animateValue = true
+            }
+        }
     }
 }
 
@@ -331,55 +352,87 @@ struct TrackedCompetitorsView: View {
 struct CompetitorCardView: View {
     let competitor: TrackedCompetitor
     @State private var competitorManager = CompetitorManager.shared
+    @State private var isHovered = false
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
+            // Header with status indicator
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(competitor.name)
-                        .font(.headline)
+                        .font(.oblivionHeadline)
                         .lineLimit(1)
                     
                     Text(competitor.domain)
-                        .font(.caption)
-                        .foregroundColor(.blue)
+                        .font(.oblivionCaption)
+                        .foregroundColor(.oblivionPrimary)
                         .lineLimit(1)
                 }
                 
                 Spacer()
                 
-                if competitorManager.getReport(for: competitor.domain) != nil {
-                    Image(systemName: "doc.text.fill")
-                        .foregroundColor(.green)
+                ZStack {
+                    Circle()
+                        .fill(!competitor.reports.isEmpty ? Color.oblivionSuccess.opacity(0.2) : Color.oblivionWarning.opacity(0.2))
+                        .frame(width: 32, height: 32)
+                    
+                    Image(systemName: !competitor.reports.isEmpty ? "checkmark" : "clock")
+                        .foregroundColor(!competitor.reports.isEmpty ? .oblivionSuccess : .oblivionWarning)
                         .font(.caption)
+                        .fontWeight(.bold)
                 }
             }
             
+            // Reason with better styling
             Text(competitor.reason)
-                .font(.caption)
+                .font(.oblivionCaption)
                 .foregroundColor(.secondary)
                 .lineLimit(2)
+                .lineSpacing(2)
             
+            // Confidence indicator
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Confidence")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .textCase(.uppercase)
+                        .tracking(0.5)
+                    
+                    Spacer()
+                    
+                    Text("\(Int(competitor.confidence * 100))%")
+                        .font(.oblivionCaption)
+                        .fontWeight(.bold)
+                        .foregroundColor(.oblivionSuccess)
+                }
+                
+                ProgressView(value: competitor.confidence, total: 1.0)
+                    .progressViewStyle(LinearProgressViewStyle(tint: .oblivionSuccess))
+                    .scaleEffect(y: 0.8)
+            }
+            
+            // Footer
             HStack {
-                Text("\(Int(competitor.confidence * 100))% match")
-                    .font(.caption2)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.green)
-                
-                Spacer()
-                
-                Text(competitor.dateAdded, style: .relative)
+                Text("Added \(competitor.dateAdded, style: .relative)")
                     .font(.caption2)
                     .foregroundColor(.secondary)
+                
+                Spacer()
             }
         }
-        .padding(12)
-        .frame(width: 200)
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .padding(Spacing.lg)
+        .frame(width: 220, height: 160)
+        .glassCard()
+        .scaleEffect(isHovered ? 1.02 : 1.0)
+        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: isHovered)
+        .onHover { hovering in
+            isHovered = hovering
+        }
     }
 }
 
 #Preview {
     DashboardView()
 }
+

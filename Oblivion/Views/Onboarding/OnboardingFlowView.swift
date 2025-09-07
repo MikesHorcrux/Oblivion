@@ -31,22 +31,114 @@ struct OnboardingFlowView: View {
 
 struct WelcomeView: View {
     let onContinue: () -> Void
+    @State private var animateElements = false
     
     var body: some View {
-        VStack(spacing: 24) {
-            Spacer()
+        ZStack {
+            // Background gradient
+            Color.primaryGradient
+                .ignoresSafeArea()
             
-            Text("Welcome to Oblivion")
+            // Animated background shapes
+            GeometryReader { geometry in
+                WaveShape()
+                    .fill(.white.opacity(0.1))
+                    .offset(y: animateElements ? -20 : 20)
+                    .animation(.easeInOut(duration: 3).repeatForever(autoreverses: true), value: animateElements)
+            }
             
-            Text("Your AI-powered business intelligence platform")
+            VStack(spacing: 32) {
+                Spacer()
+                
+                // App Icon/Logo
+                VStack(spacing: 16) {
+                    ZStack {
+                        Circle()
+                            .fill(.white.opacity(0.2))
+                            .frame(width: 120, height: 120)
+                        
+                        Image(systemName: "brain.head.profile")
+                            .font(.system(size: 60, weight: .light))
+                            .foregroundColor(.white)
+                    }
+                    .scaleEffect(animateElements ? 1.0 : 0.8)
+                    .animation(.spring(response: 0.8, dampingFraction: 0.6).delay(0.2), value: animateElements)
+                    
+                    VStack(spacing: 8) {
+                        Text("Welcome to Oblivion")
+                            .font(.oblivionLargeTitle)
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                        
+                        Text("Your AI-powered business intelligence platform")
+                            .font(.oblivionTitle2)
+                            .foregroundColor(.white.opacity(0.9))
+                            .multilineTextAlignment(.center)
+                    }
+                    .opacity(animateElements ? 1.0 : 0.0)
+                    .offset(y: animateElements ? 0 : 20)
+                    .animation(.easeOut(duration: 0.8).delay(0.4), value: animateElements)
+                }
+                
+                Spacer()
+                
+                // Feature highlights
+                VStack(spacing: 16) {
+                    FeatureRow(icon: "magnifyingglass", text: "Discover competitors with AI")
+                    FeatureRow(icon: "doc.text.fill", text: "Generate detailed SWOT reports")
+                    FeatureRow(icon: "message.fill", text: "Chat with Obi for strategic insights")
+                }
+                .opacity(animateElements ? 1.0 : 0.0)
+                .offset(y: animateElements ? 0 : 30)
+                .animation(.easeOut(duration: 0.8).delay(0.6), value: animateElements)
+                
+                // Get Started Button
+                Button(action: onContinue) {
+                    HStack {
+                        Text("Get Started")
+                        Image(systemName: "arrow.right")
+                    }
+                    .font(.oblivionHeadline)
+                    .foregroundColor(.oblivionPrimary)
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 16)
+                    .background(
+                        RoundedRectangle(cornerRadius: CornerRadius.lg)
+                            .fill(.white)
+                    )
+                }
+                .scaleEffect(animateElements ? 1.0 : 0.8)
+                .opacity(animateElements ? 1.0 : 0.0)
+                .animation(.spring(response: 0.6, dampingFraction: 0.8).delay(0.8), value: animateElements)
+                .oblivionFloatingShadow()
+                
+                Spacer()
+            }
+            .padding(Spacing.xl)
+        }
+        .onAppear {
+            animateElements = true
+        }
+    }
+}
+
+struct FeatureRow: View {
+    let icon: String
+    let text: String
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.title3)
+                .foregroundColor(.white)
+                .frame(width: 24)
             
-            Spacer()
-            
-            Button("Get Started", action: onContinue)
+            Text(text)
+                .font(.oblivionBody)
+                .foregroundColor(.white.opacity(0.9))
             
             Spacer()
         }
-        .padding()
     }
 }
 
